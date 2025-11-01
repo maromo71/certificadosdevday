@@ -3,46 +3,220 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Busca de Certificado - Fatec Dev Day</title>
+    <title>Busca de Certificado - Fatec Dev Day 2025</title>
     <style>
-        body { font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background-color: #f4f4f4; }
-        .container { text-align: center; padding: 40px; background-color: white; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
-        h1 { color: #333; }
-        p { color: #666; }
-        #nameInput { width: 300px; padding: 10px; border-radius: 4px; border: 1px solid #ccc; margin-right: 10px; }
-        button { padding: 10px 20px; border: none; background-color: #c00; color: white; border-radius: 4px; cursor: pointer; }
-        button:hover { background-color: #a00; }
-        #message { margin-top: 20px; color: red; }
+        /* --- Reset e Estilos Globais --- */
+        :root {
+            --cor-primaria: #c00000; /* Vermelho forte do logo */
+            --cor-texto: #333333;
+            --cor-fundo: #f4f4f9;
+            --cor-container: #ffffff;
+            --sombra: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
+            display: flex;
+            flex-direction: column;
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+            margin: 0; 
+            background-color: var(--cor-fundo);
+        }
+
+        /* --- Container Principal --- */
+        .container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center; 
+            padding: 40px 50px; 
+            background-color: var(--cor-container); 
+            border-radius: 12px; 
+            box-shadow: var(--sombra);
+            width: 100%; 
+            max-width: 600px;
+            box-sizing: border-box;
+            margin: 20px;
+        }
+
+        /* --- Logo --- */
+        .logo {
+            max-width: 200px;
+            margin-bottom: 25px;
+        }
+
+        h1 { 
+            color: var(--cor-texto); 
+            margin-top: 0;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+        
+        p.subtitle { 
+            color: #666; 
+            margin-top: 0;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        /* --- Formulário --- */
+        #searchForm {
+            width: 100%;
+        }
+
+        #nameInput { 
+            width: 100%; 
+            padding: 15px; 
+            font-size: 16px;
+            border-radius: 8px; 
+            border: 1px solid #ccc; 
+            margin-bottom: 20px; 
+            box-sizing: border-box;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        #nameInput:focus {
+            border-color: var(--cor-primaria);
+            box-shadow: 0 0 0 3px rgba(192, 0, 0, 0.2);
+            outline: none;
+        }
+
+        button { 
+            padding: 15px 30px; 
+            border: none; 
+            background-color: var(--cor-primaria); 
+            color: white; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-size: 16px; 
+            font-weight: bold;
+            transition: background-color 0.3s, transform 0.2s;
+        }
+
+        button:hover { 
+            background-color: #a00000;
+            transform: translateY(-2px);
+        }
+
+        /* --- Resultados --- */
+        #message { 
+            margin-top: 25px; 
+            font-weight: bold; 
+            min-height: 24px;
+            font-size: 1.1em;
+        }
+        
+        #results-container { 
+            margin-top: 20px; 
+            text-align: left;
+            width: 100%;
+        }
+
+        .result-link { 
+            display: block; 
+            padding: 15px; 
+            margin: 8px 0; 
+            background-color: #f9f9f9; 
+            border: 1px solid #eee;
+            border-radius: 8px; 
+            color: var(--cor-primaria); 
+            text-decoration: none; 
+            font-weight: bold; 
+            transition: background-color 0.2s, border-color 0.2s, transform 0.2s;
+        }
+
+        .result-link:hover { 
+            background-color: #f0f0f0; 
+            border-color: #ddd;
+            transform: translateX(5px);
+        }
+        
+        /* --- Rodapé --- */
+        footer {
+            margin-top: auto; /* Empurra o rodapé para baixo */
+            padding: 20px;
+            text-align: center;
+            color: #888;
+            font-size: 0.9em;
+        }
     </style>
 </head>
 <body>
-    <div class="container">
+    <main class="container">
+        <img src="{{ url_for('static', filename='devday.png') }}" alt="Logo Fatec Dev Day 2025" class="logo">
+        
         <h1>Encontre seu Certificado</h1>
-        <p>Digite seu nome completo para buscar:</p>
-        <form id="searchForm" target="_blank">
-            <input type="text" id="nameInput" placeholder="Digite seu nome aqui..." required>
+        <p class="subtitle">Digite seu nome para buscar na lista de participantes.</p>
+        
+        <form id="searchForm">
+            <input type="text" id="nameInput" placeholder="Digite seu nome completo aqui..." required>
             <button type="submit">Buscar</button>
         </form>
+        
         <div id="message"></div>
-    </div>
+        <div id="results-container"></div>
+    </main>
+    
+    <footer>
+        Fatec Mogi Mirim - Equipe de Evento Fatec Dev Day (2025)
+    </footer>
 
     <script>
-        document.getElementById('searchForm').addEventListener('submit', function(event) {
-            // Previne o envio padrão do formulário
+        // O JavaScript continua o mesmo, pois sua lógica está perfeita.
+        document.getElementById('searchForm').addEventListener('submit', async function(event) {
             event.preventDefault(); 
             
             const name = document.getElementById('nameInput').value.trim();
             const messageDiv = document.getElementById('message');
-            messageDiv.textContent = ''; // Limpa mensagens antigas
+            const resultsContainer = document.getElementById('results-container');
+            
+            messageDiv.textContent = '';
+            resultsContainer.innerHTML = '';
 
             if (!name) {
+                messageDiv.style.color = 'red';
                 messageDiv.textContent = 'Por favor, digite um nome.';
                 return;
             }
-            
-            // Cria a URL para a busca e abre em uma nova aba
-            const searchUrl = `/search?name=${encodeURIComponent(name)}`;
-            window.open(searchUrl, '_blank');
+
+            messageDiv.style.color = 'black';
+            messageDiv.textContent = 'Buscando...';
+
+            try {
+                const response = await fetch(`/search?name=${encodeURIComponent(name)}`);
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || `Ocorreu um erro desconhecido.`);
+                }
+                
+                const data = await response.json();
+                messageDiv.textContent = '';
+
+                if (data.length === 0) {
+                     messageDiv.style.color = 'red';
+                     messageDiv.textContent = `Nenhum certificado encontrado para '${name}'.`;
+                     return;
+                }
+
+                resultsContainer.innerHTML = ''; // Limpa antes de adicionar novos resultados
+                
+                data.forEach(result => {
+                    const link = document.createElement('a');
+                    link.href = `/certificate?name=${encodeURIComponent(result.name)}`;
+                    link.textContent = result.name;
+                    link.className = 'result-link';
+                    link.target = '_blank'; 
+                    resultsContainer.appendChild(link);
+                });
+
+            } catch (error) {
+                messageDiv.style.color = 'red';
+                messageDiv.textContent = error.message;
+                resultsContainer.innerHTML = '';
+            }
         });
     </script>
 </body>

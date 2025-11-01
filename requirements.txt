@@ -1,4 +1,5 @@
 Flask
 thefuzz[speedup]
 PyPDF2
+pdfplumber
 gunicorn

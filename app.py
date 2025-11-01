@@ -1,75 +1,81 @@
 # app.py
-from flask import Flask, request, send_file, render_template, abort
-from thefuzz import process
+from flask import Flask, request, jsonify, render_template, send_file, abort
+from thefuzz import process  # A importação continua a mesma
 from PyPDF2 import PdfReader, PdfWriter
 import json
 import io
 
 app = Flask(__name__)
 
-# Tenta carregar os dados dos certificados
+# --- Carregamento dos dados (sem alterações) ---
 try:
     with open('data.json', 'r', encoding='utf-8') as f:
         certificates = json.load(f)
-    # Cria uma lista otimizada apenas com os nomes para a busca
-    names = {cert['name']: cert['page'] for cert in certificates}
-    print(f"{len(names)} certificados carregados com sucesso.")
+    names_map = {cert['name']: cert['page'] for cert in certificates}
+    print(f"{len(names_map)} certificados carregados com sucesso.")
 except FileNotFoundError:
-    print("ERRO: Arquivo 'data.json' não encontrado. Execute o script 'extrator.py' primeiro.")
-    names = {} # Inicia vazio se o arquivo não existir
+    print("ERRO CRÍTICO: Arquivo 'data.json' não encontrado. Execute o script 'extrator.py' primeiro.")
+    names_map = {}
 
-# Rota para a página inicial que mostra o campo de busca
+# --- Rota da página inicial (sem alterações) ---
 @app.route('/')
 def index():
     return render_template('index.html')
 
-# Rota que processa a busca do certificado
+# --- ROTA 1: Para BUSCAR e retornar uma LISTA de nomes correspondentes ---
 @app.route('/search')
 def search():
     query = request.args.get('name', '').strip()
     
     if not query:
-        # Retorna um erro se o nome estiver em branco
-        abort(400, description="O campo de nome não pode estar vazio.")
+        return jsonify({"error": "O campo de nome não pode estar vazio."}), 400
     
-    if not names:
-        abort(500, description="A lista de certificados não foi carregada. Verifique o servidor.")
+    if not names_map:
+        return jsonify({"error": "A lista de certificados não pode ser carregada no servidor."}), 500
 
-    # Usa 'thefuzz' para encontrar o nome mais parecido, com um score mínimo de 70
-    best_match = process.extractOne(query, names.keys(), score_cutoff=70)
+    # --- A ÚNICA LINHA QUE MUDA É ESTA ---
+    # CORREÇÃO: Usamos process.extractBests() em vez de process.extract()
+    best_matches = process.extractBests(query, names_map.keys(), limit=10, score_cutoff=70)
+    # --- FIM DA CORREÇÃO ---
 
-    if not best_match:
-        # Retorna erro 404 se nenhum nome for encontrado com a similaridade mínima
-        abort(404, description=f"Nenhum certificado encontrado para '{query}'. Verifique o nome e tente novamente.")
+    if not best_matches:
+        return jsonify({"error": f"Nenhum certificado encontrado para '{query}'. Verifique o nome e tente novamente."}), 404
 
-    # Se encontrou, pega o nome exato e o número da página
-    found_name = best_match[0]
-    page_number = names[found_name]
+    results = [{"name": match[0]} for match in best_matches]
+    return jsonify(results)
+
+# --- ROTA 2: Para GERAR e ENVIAR o PDF (sem alterações) ---
+@app.route('/certificate')
+def get_certificate():
+    exact_name = request.args.get('name', '').strip()
     
-    # Extrai a página específica do PDF original
+    if not exact_name:
+        abort(400, "Um nome exato é necessário para gerar o certificado.")
+
+    page_number = names_map.get(exact_name)
+    
+    if page_number is None:
+        abort(404, "Certificado com este nome exato não foi encontrado no servidor.")
+
     try:
         pdf_reader = PdfReader('Certificados.pdf')
         pdf_writer = PdfWriter()
-        
-        # O índice das páginas em PyPDF2 começa em 0
         pdf_writer.add_page(pdf_reader.pages[page_number - 1])
 
-        # Salva o novo PDF de uma página em um buffer na memória
         packet = io.BytesIO()
         pdf_writer.write(packet)
         packet.seek(0)
 
-        # Envia o arquivo PDF para o navegador
         return send_file(
             packet, 
             mimetype='application/pdf', 
-            as_attachment=False # Faz o PDF abrir no navegador em vez de baixar
+            as_attachment=False
         )
     except FileNotFoundError:
-        abort(500, description="Arquivo 'Certificados.pdf' não encontrado no servidor.")
+        abort(500, "O arquivo 'Certificados.pdf' principal não foi encontrado no servidor.")
     except Exception as e:
-        abort(500, description=f"Erro ao processar o PDF: {e}")
+        abort(500, f"Ocorreu um erro inesperado ao processar o PDF: {e}")
 
-# Inicia a aplicação
+# --- Inicia a aplicação (sem alterações) ---
 if __name__ == '__main__':
     app.run(debug=True)
