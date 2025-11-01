@@ -1,0 +1,4 @@
+Flask
+thefuzz[speedup]
+PyPDF2
+gunicorn
